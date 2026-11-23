@@ -1,0 +1,11 @@
+# C++ / CMake
+build/
+cmake-build-*/
+.vs/
+*.exe
+*.obj
+
+# Frontend / Vite
+node_modules/
+dist/
+.vite/
