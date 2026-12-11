@@ -7,6 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(app
     src/main.cpp
     src/bakery_item.cpp
+    src/bread_item.cpp
+    src/pastry_item.cpp
+    src/drink_item.cpp
 )
 
 target_include_directories(app PRIVATE include)

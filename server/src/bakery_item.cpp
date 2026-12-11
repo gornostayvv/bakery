@@ -1,8 +1,8 @@
 ﻿#include "bakery/bakery_item.h"
-#include <stdexcept>
-#include <utility>
 #include <iomanip>
 #include <sstream>
+#include <stdexcept>
+#include <utility>
 
 BakeryItem::BakeryItem(std::string sku, std::string name, double price,
     int shelfLifeDays, int units)
@@ -51,11 +51,11 @@ void BakeryItem::returnUnits(int count) {
     unitsAvailable_ += count;
 }
 
-std::string BakeryItem::describe() const {
+std::string BakeryItem::baseDescription() const {
     std::ostringstream priceStream;
     priceStream << std::fixed << std::setprecision(2) << price_;
 
-    return "[" + sku_ + "] " + name_ + " — " + priceStream.str() +
+    return name_ + " — " + priceStream.str() +
         ", срок годности: " + std::to_string(shelfLifeDays_) +
         " дн., доступно: " + std::to_string(unitsAvailable_) +
         " из " + std::to_string(unitsTotal_);
