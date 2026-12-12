@@ -20,8 +20,7 @@ public:
     void returnUnits(int count);
 
 protected:
-    BakeryItem(std::string sku, std::string name, double price,
-        int shelfLifeDays, int units);
+    BakeryItem(std::string sku, std::string name, double price, int shelfLifeDays, int units);
     std::string baseDescription() const;
 
 private:

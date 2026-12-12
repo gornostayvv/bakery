@@ -12,15 +12,10 @@
 #endif
 
 namespace {
-
     void printByRef(const BakeryItem& item) {
         std::cout << "[" << item.type() << "] " << item.describe() << '\n';
     }
-
-    // Для абстрактного BakeryItem параметр по значению не скомпилируется (C2259):
-    // void printByValue(BakeryItem item);
-
-} // namespace
+}
 
 int main() {
 #ifdef _WIN32
