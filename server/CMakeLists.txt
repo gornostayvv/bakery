@@ -10,7 +10,7 @@ add_executable(app
     src/bread_item.cpp
     src/pastry_item.cpp
     src/drink_item.cpp
- "include/bakery/order_ownership.h")
+ "include/bakery/order_ownership.h" "include/bakery/repository.h" "include/bakery/bread_item_ops.h")
 
 target_include_directories(app PRIVATE include)
 
