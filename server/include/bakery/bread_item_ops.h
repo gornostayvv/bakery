@@ -4,9 +4,7 @@
 #include <ostream>
 
 inline bool operator==(const BreadItem& a, const BreadItem& b) {
-    return a.name() == b.name()
-        && a.shelfLifeDays() == b.shelfLifeDays()
-        && a.sku() == b.sku();
+    return a.name() == b.name() && a.shelfLifeDays() == b.shelfLifeDays() && a.sku() == b.sku();
 }
 
 inline std::strong_ordering operator<=>(const BreadItem& a, const BreadItem& b) {

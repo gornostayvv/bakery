@@ -55,13 +55,6 @@ namespace {
             CP_UTF8, 0, wide.data(), wideLen, result.data(), outLen, nullptr, nullptr);
         return result;
     }
-#else
-    std::string toLowerUtf8(std::string s) {
-        for (char& ch : s) {
-            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        }
-        return s;
-    }
 #endif
 
     bool containsCaseInsensitive(const std::string& text, const std::string& query) {
@@ -107,7 +100,6 @@ int main() {
         std::cout << "\n=== Шаблонный Repository<T> и concept HasSku ===\n";
         Repository<BreadItem> breadRepo;
         Repository<PastryItem> pastryRepo;
-        // Repository<int> invalidRepo; // Ошибка компиляции: int не удовлетворяет концепту HasSku
 
         BreadItem breadA("BR-01", "Хлеб пшеничный подовый", 2.40, 3, 20, "пшеничная");
         BreadItem breadB("BR-02", "Багет деревенский", 2.10, 2, 10, "пшеничная");
