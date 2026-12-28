@@ -6,6 +6,7 @@
 #include "bakery/in_memory_bakery_repository.h"
 #include "bakery/pastry_item.h"
 
+#include <cstdlib>
 #include <exception>
 #include <httplib.h>
 #include <iostream>
@@ -89,7 +90,29 @@ int main() {
         }
     );
 
-    std::cout << "Server listening on http://127.0.0.1:8080\n";
-    server.listen("127.0.0.1", 8080);
+    server.set_default_headers({
+        { "Access-Control-Allow-Origin", "*" },
+        { "Access-Control-Allow-Headers", "Content-Type" },
+        { "Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS" }
+        });
+
+    server.Options(R"(/api/.*)", [](const httplib::Request&, httplib::Response& res) {
+        res.status = 204;
+        });
+
+    const char* host_env = std::getenv("HOST");
+    const std::string host = (host_env && *host_env) ? host_env : "0.0.0.0";
+
+    const char* port_env = std::getenv("PORT");
+    int port = 8080;
+    if (port_env && *port_env) {
+        const int parsed = std::atoi(port_env);
+        if (parsed > 0 && parsed <= 65535) {
+            port = parsed;
+        }
+    }
+
+    std::cout << "Server listening on http://" << host << ":" << port << "\n";
+    server.listen(host, port);
     return 0;
 }
