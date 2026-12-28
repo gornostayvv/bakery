@@ -2,39 +2,42 @@
 #include "bakery/bakery_service.h"
 #include "bakery/bread_item.h"
 #include "bakery/drink_item.h"
+#include "bakery/dto.h"
 #include "bakery/in_memory_bakery_repository.h"
 #include "bakery/pastry_item.h"
 
 #include <exception>
+#include <httplib.h>
 #include <iostream>
 #include <memory>
+#include <nlohmann/json.hpp>
+#include <string>
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
 namespace {
-    void runDemo() {
-        InMemoryBakeryRepository repo;
-        BakeryService service(repo);
-
+    void seed(BakeryService& service) {
         service.add(std::make_unique<BreadItem>(
             "BR-01", "Хлеб пшеничный подовый", 2.40, 3, 20, "пшеничная"));
         service.add(std::make_unique<PastryItem>(
             "BN-02", "Булочка с изюмом", 1.80, 2, 15, 110));
         service.add(std::make_unique<DrinkItem>(
             "DR-01", "Капучино классический", 4.20, 1, 18, 250, true));
-
-        // 1. Проверка валидации (VALIDATION)
-         //service.reserveUnits("BR-01", 0);
-
-        // 2. Проверка отсутствия записи (NOT_FOUND)
-        //service.get("BR-99");
-
-        // 3. Проверка конфликта остатков (CONFLICT)
-        service.reserveUnits("BN-02", 999);
     }
-}
+
+    void send_error(httplib::Response& res,
+        int status,
+        const std::string& code,
+        const std::string& message) {
+        res.status = status;
+        res.set_content(
+            nlohmann::json{ { "code", code },{ "message", message } }.dump(),
+            "application/json"
+        );
+    }
+} // namespace
 
 int main() {
 #ifdef _WIN32
@@ -42,16 +45,51 @@ int main() {
     SetConsoleCP(CP_UTF8);
 #endif
 
-    try {
-        runDemo();
-        return 0;
-    }
-    catch (const BakeryError& e) {
-        std::cerr << '[' << e.code() << "] " << e.what() << '\n';
-        return 1;
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[INTERNAL] " << e.what() << '\n';
-        return 2;
-    }
+    InMemoryBakeryRepository repo;
+    BakeryService service(repo);
+    seed(service);
+
+    httplib::Server server;
+
+    server.Get("/api/items", [&](const httplib::Request&, httplib::Response& res) {
+        auto array = nlohmann::json::array();
+        for (const auto* item : service.catalogue()) {
+            array.push_back(to_json(*item));
+        }
+        res.set_content(array.dump(), "application/json");
+        });
+
+    server.Get(R"(/api/items/([\w-]+))",
+        [&](const httplib::Request& req, httplib::Response& res) {
+            const std::string sku = req.matches[1];
+            const auto body = to_json(service.get(sku));
+            res.set_content(body.dump(), "application/json");
+        });
+
+    server.set_exception_handler(
+        [](const httplib::Request&, httplib::Response& res, std::exception_ptr ep) {
+            try {
+                std::rethrow_exception(ep);
+            }
+            catch (const ValidationError& e) {
+                send_error(res, 400, "VALIDATION", e.what());
+            }
+            catch (const nlohmann::json::exception& e) {
+                send_error(res, 400, "VALIDATION", e.what());
+            }
+            catch (const NotFoundError& e) {
+                send_error(res, 404, "NOT_FOUND", e.what());
+            }
+            catch (const ConflictError& e) {
+                send_error(res, 409, "CONFLICT", e.what());
+            }
+            catch (const std::exception& e) {
+                send_error(res, 500, "INTERNAL", e.what());
+            }
+        }
+    );
+
+    std::cout << "Server listening on http://127.0.0.1:8080\n";
+    server.listen("127.0.0.1", 8080);
+    return 0;
 }
