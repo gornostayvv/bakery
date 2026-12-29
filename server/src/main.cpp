@@ -60,6 +60,8 @@ int main() {
                 "/api/health",
                 "/api/items",
                 "/api/items/BR-01",
+                "/api/items/BN-02",
+                "/api/items/DR-01",
                 "/api/stats"
             } }
         };
