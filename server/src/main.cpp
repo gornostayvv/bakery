@@ -10,6 +10,7 @@
 #include <exception>
 #include <httplib.h>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -51,6 +52,50 @@ int main() {
     seed(service);
 
     httplib::Server server;
+
+    server.Get("/", [](const httplib::Request&, httplib::Response& res) {
+        const nlohmann::json body = {
+            { "service", "Bakery C++ HTTP Server" },
+            { "endpoints",{
+                "/api/health",
+                "/api/items",
+                "/api/items/BR-01",
+                "/api/stats"
+            } }
+        };
+        res.set_content(body.dump(2), "application/json");
+        });
+
+    server.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
+        res.set_content(
+            nlohmann::json{ { "status", "ok" } }.dump(2),
+            "application/json"
+        );
+        });
+
+    server.Get("/api/stats", [&](const httplib::Request&, httplib::Response& res) {
+        std::map<std::string, int> by_type;
+        int total_units = 0;
+        int count = 0;
+
+        for (const auto* item : service.catalogue()) {
+            const auto dto = to_json(*item);
+            ++count;
+            if (dto.contains("type") && dto["type"].is_string()) {
+                ++by_type[dto["type"].get<std::string>()];
+            }
+            if (dto.contains("unitsAvailable") && dto["unitsAvailable"].is_number_integer()) {
+                total_units += dto["unitsAvailable"].get<int>();
+            }
+        }
+
+        const nlohmann::json body = {
+            { "itemsCount", count },
+            { "totalUnitsAvailable", total_units },
+            { "byType", by_type }
+        };
+        res.set_content(body.dump(2), "application/json");
+        });
 
     server.Get("/api/items", [&](const httplib::Request&, httplib::Response& res) {
         auto array = nlohmann::json::array();
